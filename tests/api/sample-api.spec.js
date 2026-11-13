@@ -1,15 +1,20 @@
 const { test, expect } = require('@playwright/test');
 
-
+const API_BASE_URL = 'https://jsonplaceholder.typicode.com';
 
 test.describe('API smoke tests', () => {
   test('GET /posts/1 returns valid post details @smoke @api', async ({ request }) => {
-    const response = await request.get('https://restful-booker.herokuapp.com/booking/');
+    const response = await request.get(`${API_BASE_URL}/posts/1`);
 
     expect(response.status()).toBe(200);
 
     const body = await response.json();
-        console.log('Response Body:', body);
+    expect(body).toMatchObject({
+      id: 1,
+      userId: expect.any(Number),
+      title: expect.any(String),
+      body: expect.any(String),
+    });
   });
 
   test('POST /posts creates a new record @api', async ({ request }) => {

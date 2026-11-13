@@ -10,7 +10,7 @@ exports.HomePage = class HomePage {
     this.searchAmazonInput = page.locator('//input[contains(@id, "twotabsearchtextbox")]');
     this.asusCheckbox = page.locator('//*[self::span or self::a][contains(normalize-space(.), "ASUS")]').first();
 
-    this.searchResultCount = page.locator('//*[@id="search"]/span/div/h1/div/div[1]/div/div/div[2]/h2');
+    this.searchResultCount = page.locator('//h2[contains(., "results")]');
     this.priceSlider = page.locator('//input[contains(@id,"p_36/range-slider_slider-item_upper-bound-slider")]');
     this.todaysDealsPage= page.locator("(//a[normalize-space()=\"Today's Deals\"])[1]");
   } 

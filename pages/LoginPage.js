@@ -1,4 +1,4 @@
-const { expect } = require('@playwright/test');
+const { test, expect } = require('@playwright/test');
 
 exports.LoginPage = class LoginPage {
   constructor(page) {
@@ -22,8 +22,21 @@ exports.LoginPage = class LoginPage {
     await continueButton.waitFor({ state: 'visible', timeout: 20000 });
     await continueButton.click();
 
-    await this.passwordInput.first().waitFor({ state: 'visible', timeout: 30000 });
-    await this.passwordInput.first().fill(password, { timeout: 10000 });
+    const passwordField = this.passwordInput.first();
+    const passwordVisible = await passwordField.waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
+
+    if (!passwordVisible) {
+      const pageText = (await this.page.locator('body').innerText()).toLowerCase();
+      const needsVerification = /captcha|robot check|verification code|one[- ]time password|security challenge|verify your identity/i.test(pageText);
+
+      if (needsVerification) {
+        test.skip('Amazon login required a verification/challenge step; automated sign-in is not available in this environment.');
+      }
+
+      throw new Error('Password field did not appear after email submission. Amazon may have required a challenge or the page layout changed.');
+    }
+
+    await passwordField.fill(password, { timeout: 10000 });
 
     const signInButton = this.signInButton.first();
     await signInButton.waitFor({ state: 'visible', timeout: 20000 });

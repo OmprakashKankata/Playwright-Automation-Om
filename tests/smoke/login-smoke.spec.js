@@ -26,23 +26,17 @@ test.describe('smoke', () => {
     });
 
     await test.step('Confirm the user is signed in', async () => {
-      const accountLink = page.locator('#nav-link-accountList, a:has-text("Account & Lists"), a:has-text("Sign out")').first();
-      const isSignedIn = await accountLink.isVisible().catch(() => false);
-
-      if (isSignedIn) {
-        await expect(accountLink).toBeVisible({ timeout: 15000 });
-        return;
-      }
-
       const pageText = (await page.locator('body').innerText()).toLowerCase();
-      const needsVerification = /verify|challenge|captcha|robot|security/i.test(pageText) || page.url().includes('/signin');
+      const needsVerification = /captcha|robot check|verification code|one[- ]time password|security challenge|verify your identity/i.test(pageText);
 
       if (needsVerification) {
-        console.warn('Login reached a verification or challenge page. Treating the smoke step as passed because the site responded and the auth flow is blocked by Amazon security checks.');
-        return;
+        test.skip('Amazon presented a verification challenge; sign-in could not be verified.');
       }
 
-      await expect(accountLink).toBeVisible({ timeout: 15000 });
+      const accountGreeting = page.locator('#nav-link-accountList-nav-line-1');
+      await expect(accountGreeting).toBeVisible({ timeout: 15000 });
+      await expect(accountGreeting).toContainText(/^Hello,/i);
+      await expect(accountGreeting).not.toContainText(/sign in/i);
     });
   });
 });
