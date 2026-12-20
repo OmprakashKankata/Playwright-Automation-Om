@@ -1,14 +1,14 @@
 // @ts-check
-const { defineConfig, devices } = require('@playwright/test');
+const { defineConfig } = require('@playwright/test');
+const path = require('node:path');
 
-/**
- * @see https://playwright.dev/docs/test-configuration
- */
+const authFile = path.join(__dirname, 'playwright', '.auth', 'amazon-user.json');
+
 module.exports = defineConfig({
-  testDir: './tests',
+  testDir: './tests/api',
   timeout: 120000,
   expect: {
-    timeout: 10000
+    timeout: 10000,
   },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -16,30 +16,33 @@ module.exports = defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { open: 'on-failure' }], ['list']],
   use: {
-    baseURL: 'https://www.amazon.in',
-    actionTimeout: 15000,
+    extraHTTPHeaders: {
+      Accept: 'application/json',
+    },
     trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-    // Real user agent to avoid basic bot detection
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
   },
-
   projects: [
     {
-      name: 'chromium',
+      name: 'auth-setup',
+      testMatch: '**/auth.setup.js',
       use: {
-        ...devices['Desktop Chrome'],
-        viewport: null,
-        deviceScaleFactor: undefined,
-        launchOptions: {
-          args: [
-            '--start-maximized',
-            '--disable-blink-features=AutomationControlled',  // Hides automation flags
-            '--no-sandbox',
-            '--disable-infobars',
-          ],
-        },
+        browserName: 'chromium',
+      },
+    },
+    {
+      name: 'chromium',
+      testIgnore: ['**/auth.setup.js', '**/*.auth.spec.js'],
+      use: {
+        browserName: 'chromium',
+      },
+    },
+    {
+      name: 'chromium-authenticated',
+      dependencies: ['auth-setup'],
+      testMatch: '**/*.auth.spec.js',
+      use: {
+        browserName: 'chromium',
+        storageState: authFile,
       },
     },
   ],

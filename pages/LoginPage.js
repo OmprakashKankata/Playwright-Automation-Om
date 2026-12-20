@@ -14,7 +14,7 @@ exports.LoginPage = class LoginPage {
     await expect(this.signInHeader.first()).toBeVisible({ timeout: 20000 });
   }
 
-  async login(email, password) {
+  async login(email, password, { skipOnChallenge = true } = {}) {
     await this.emailInput.first().waitFor({ state: 'visible', timeout: 20000 });
     await this.emailInput.first().fill(email, { timeout: 10000 });
 
@@ -30,7 +30,11 @@ exports.LoginPage = class LoginPage {
       const needsVerification = /captcha|robot check|verification code|one[- ]time password|security challenge|verify your identity/i.test(pageText);
 
       if (needsVerification) {
-        test.skip('Amazon login required a verification/challenge step; automated sign-in is not available in this environment.');
+        const message = 'Amazon login required a verification/challenge step; automated sign-in is not available in this environment.';
+        if (skipOnChallenge) {
+          test.skip(message);
+        }
+        throw new Error(message);
       }
 
       throw new Error('Password field did not appear after email submission. Amazon may have required a challenge or the page layout changed.');
