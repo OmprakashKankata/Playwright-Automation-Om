@@ -5,7 +5,7 @@ const path = require('node:path');
 const authFile = path.join(__dirname, 'playwright', '.auth', 'amazon-user.json');
 
 module.exports = defineConfig({
-  testDir: './tests/api',
+  testDir: './tests',
   timeout: 120000,
   expect: {
     timeout: 10000,
