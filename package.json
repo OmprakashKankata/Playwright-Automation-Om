@@ -21,5 +21,17 @@
   },
   "dependencies": {
     "playwright-stealth": "^0.0.1"
+  },
+
+  "scripts":{
+    "test:api": "playwright test --grep @api",
+    "test:web": "playwright test --grep @web",
+    "test:master": "playwright test --grep @master",
+    "test:sanity":"playwright test --grep @sanity",
+    "test:regression": "playwright test --grep @regression",
+    "test:e2e": "playwright test --grep @e2e",
+    "test:datadriven": "playwright test --grep @datadriven",
+    "test:master:header": "playwright test --grep @master --grep @header",
+    "test:master:debug": "playwright test --grep @master --grep @debug"
   }
 }
