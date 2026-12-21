@@ -1,33 +1,82 @@
 name: Playwright Tests
+
 on:
- workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      test_suite:
+        description: Select the tagged test suite
+        required: true
+        type: choice
+        options:
+          - test:master
+          - test:sanity
+          - test:smoke
+          - test:regression
+          - test:e2e
+          - test:api
+          - test:web
+          - test:datadriven
+        default: test:smoke
+      browser:
+        description: Select the configured browser project
+        required: true
+        type: choice
+        options:
+          - chromium
+        default: chromium
+      mode:
+        description: Select the run mode
+        required: true
+        type: choice
+        options:
+          - headless
+          - headed
+        default: headless
+
 jobs:
   test:
-    timeout-minutes: 30
+    timeout-minutes: 60
     runs-on: windows-latest
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - uses: actions/setup-node@v4
-      with:
-        node-version: 22
-        cache: 'npm'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Install Playwright browsers
-      run: npx playwright install chromium
+      - name: Install Playwright browser
+        run: npx playwright install chromium
 
-    - name: Run Playwright tests
-      env:
-        AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
-        AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
-      run: npx playwright test --project=chromium
+      - name: Run Playwright tests
+        env:
+          AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
+          AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
+          TEST_SUITE: ${{ github.event.inputs.test_suite || 'test:smoke' }}
+          BROWSER: ${{ github.event.inputs.browser || 'chromium' }}
+          RUN_MODE: ${{ github.event.inputs.mode || 'headless' }}
+        run: |
+          $grep = $env:TEST_SUITE -replace '^test:', '@'
+          $playwrightArgs = @("--project=$env:BROWSER", '--grep', $grep)
+          if ($env:RUN_MODE -eq 'headed') {
+            $playwrightArgs += '--headed'
+          }
+          npx playwright test @playwrightArgs
 
-    - uses: actions/upload-artifact@v4
-      if: ${{ !cancelled() }}
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
