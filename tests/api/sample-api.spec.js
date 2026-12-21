@@ -5,7 +5,7 @@ const POSTS_API_BASE_URL = 'https://jsonplaceholder.typicode.com';
 
 
 test.describe('API smoke tests', () => {
-  test('Post / returns the Heroku oath token @smoke @api', async ({ request }) => {
+  test('Post / returns the Heroku oath token @api', async ({ request }) => {
     const response = await request.post(HEROKU_HOME_URL, {
       data: {
         username: 'admin',

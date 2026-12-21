@@ -5,7 +5,7 @@ const { HomePage } = require('../pages/HomePage');
 const { LoginPage } = require('../pages/LoginPage');
 const { GiftCardPage } = require('../pages/GiftCardPage');
 
-test('Amazon: Gift Cards → Verify page text', async ({ page }) => {
+test('Amazon: Gift Cards → Verify page text @e2e', async ({ page }) => {
   const email = process.env.AMAZON_EMAIL;
   const password = process.env.AMAZON_PASSWORD;
 
