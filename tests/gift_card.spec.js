@@ -5,11 +5,13 @@ const { HomePage } = require('../pages/HomePage');
 const { LoginPage } = require('../pages/LoginPage');
 const { GiftCardPage } = require('../pages/GiftCardPage');
 
-test('Amazon: Gift Cards → Verify page text @e2e', async ({ page }) => {
+test('Amazon: Gift Cards → Verify page text @e2e @auth', async ({ page }) => {
   const email = process.env.AMAZON_EMAIL;
   const password = process.env.AMAZON_PASSWORD;
 
-  test.skip(!email || !password, 'Set AMAZON_EMAIL and AMAZON_PASSWORD in your local .env file or CI secrets.');
+  if (!email || !password) {
+    throw new Error('AMAZON_EMAIL and AMAZON_PASSWORD environment variables are required for gift card test.');
+  }
 
   const homePage = new HomePage(page);
   const loginPage = new LoginPage(page);

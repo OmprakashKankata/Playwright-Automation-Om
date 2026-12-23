@@ -5,7 +5,7 @@ const POSTS_API_BASE_URL = 'https://jsonplaceholder.typicode.com';
 
 
 test.describe('API smoke tests', () => {
-  test('Post / returns the Heroku oath token @api', async ({ request }) => {
+  test('Post / returns the Heroku oath token @api @smoke', async ({ request }) => {
     const response = await request.post(HEROKU_HOME_URL, {
       data: {
         username: 'admin',
@@ -31,7 +31,7 @@ test.describe('API smoke tests', () => {
     
   });
 
-  test('POST /posts creates a new record @api', async ({ request }) => {
+  test('POST /posts creates a new record @api @smoke', async ({ request }) => {
     const payload = {
       title: 'Playwright API Test',
       body: 'This request validates API creation flow using Playwright.',

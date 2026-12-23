@@ -3,7 +3,7 @@ require('dotenv').config();
 
 const { HomePage } = require('../pages/HomePage');
 
-test('Amazon: Home Page Automated tests', async ({ page }) => {
+test('Amazon: Home Page Automated tests @web @regression', async ({ page }) => {
   const homePage = new HomePage(page);
 
   await test.step('Search for Laptops with Asus and Price Filters', async () => {

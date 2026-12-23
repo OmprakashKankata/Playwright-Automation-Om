@@ -1,4 +1,4 @@
-name: Playwright Tests
+name: Playwright CI
 
 on:
   push:
@@ -9,42 +9,36 @@ on:
     branches:
       - main
       - master
+  schedule:
+    # Daily at 09:30 IST; GitHub Actions cron schedules use UTC.
+    - cron: '0 4 * * *'
   workflow_dispatch:
     inputs:
       test_suite:
-        description: Select the tagged test suite
+        description: Select a suite; auth suites require configured repository secrets
         required: true
         type: choice
         options:
-          - test:master
-          - test:sanity
-          - test:smoke
-          - test:regression
-          - test:e2e
-          - test:api
-          - test:web
-          - test:datadriven
-        default: test:smoke
-      browser:
-        description: Select the configured browser project
-        required: true
-        type: choice
-        options:
-          - chromium
-        default: chromium
-      mode:
-        description: Select the run mode
-        required: true
-        type: choice
-        options:
-          - headless
-          - headed
-        default: headless
+          - public
+          - smoke
+          - api
+          - web
+          - regression
+          - e2e
+          - auth
+        default: public
+
+permissions:
+  contents: read
 
 jobs:
-  test:
-    timeout-minutes: 60
-    runs-on: windows-latest
+  public-tests:
+    if: github.event_name != 'workflow_dispatch' || inputs.test_suite == 'public' || inputs.test_suite == 'smoke' || inputs.test_suite == 'api' || inputs.test_suite == 'web' || inputs.test_suite == 'regression'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: true
+      TEST_SUITE: ${{ inputs.test_suite || 'public' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -57,26 +51,65 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browser
-        run: npx playwright install chromium
+        run: npx playwright install --with-deps chromium
 
-      - name: Run Playwright tests
-        env:
-          AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
-          AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
-          TEST_SUITE: ${{ github.event.inputs.test_suite || 'test:smoke' }}
-          BROWSER: ${{ github.event.inputs.browser || 'chromium' }}
-          RUN_MODE: ${{ github.event.inputs.mode || 'headless' }}
+      - name: Run public tests
+        shell: bash
         run: |
-          $grep = $env:TEST_SUITE -replace '^test:', '@'
-          $playwrightArgs = @("--project=$env:BROWSER", '--grep', $grep)
-          if ($env:RUN_MODE -eq 'headed') {
-            $playwrightArgs += '--headed'
-          }
-          npx playwright test @playwrightArgs
+          if [ "$TEST_SUITE" = "public" ]; then
+            npx playwright test --project=chromium --grep-invert '@auth'
+          else
+            npx playwright test --project=chromium --grep "@$TEST_SUITE" --grep-invert '@auth'
+          fi
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
+          name: playwright-public-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  authenticated-tests:
+    if: github.event_name == 'workflow_dispatch' && (inputs.test_suite == 'e2e' || inputs.test_suite == 'auth')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: true
+      AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
+      AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
+      TEST_SUITE: ${{ inputs.test_suite }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify authentication secrets
+        shell: bash
+        run: |
+          if [ -z "$AMAZON_EMAIL" ] || [ -z "$AMAZON_PASSWORD" ]; then
+            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running authenticated tests."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run authenticated tests
+        run: npx playwright test --grep "@$TEST_SUITE"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-authenticated-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

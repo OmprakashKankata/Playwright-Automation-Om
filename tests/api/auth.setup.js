@@ -9,7 +9,7 @@ const { LoginPage } = require('../../pages/LoginPage');
 const authFile = path.resolve(__dirname, '../../playwright/.auth/amazon-user.json');
 const verificationChallenge = /captcha|robot check|verification code|one[- ]time password|security challenge|verify your identity/i;
 
-test('authenticate Amazon account and save browser state', async ({ page }) => {
+test('authenticate Amazon account and save browser state @auth', async ({ page }) => {
   await fs.rm(authFile, { force: true });
 
   const email = process.env.AMAZON_EMAIL;
