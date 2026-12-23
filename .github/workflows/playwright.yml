@@ -1,10 +1,6 @@
 name: Playwright CI
 
 on:
-  push:
-    branches:
-      - main
-      - master
   pull_request:
     branches:
       - main
@@ -13,73 +9,19 @@ on:
     # Daily at 09:30 IST; GitHub Actions cron schedules use UTC.
     - cron: '0 4 * * *'
   workflow_dispatch:
-    inputs:
-      test_suite:
-        description: Select a suite; auth suites require configured repository secrets
-        required: true
-        type: choice
-        options:
-          - public
-          - smoke
-          - api
-          - web
-          - regression
-          - e2e
-          - auth
-        default: public
 
 permissions:
   contents: read
 
 jobs:
-  public-tests:
-    if: github.event_name != 'workflow_dispatch' || inputs.test_suite == 'public' || inputs.test_suite == 'smoke' || inputs.test_suite == 'api' || inputs.test_suite == 'web' || inputs.test_suite == 'regression'
+  smoke:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      CI: true
-      TEST_SUITE: ${{ inputs.test_suite || 'public' }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Run public tests
-        shell: bash
-        run: |
-          if [ "$TEST_SUITE" = "public" ]; then
-            npx playwright test --project=chromium --grep-invert '@auth'
-          else
-            npx playwright test --project=chromium --grep "@$TEST_SUITE" --grep-invert '@auth'
-          fi
-
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-public-report
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 14
-
-  authenticated-tests:
-    if: github.event_name == 'workflow_dispatch' && (inputs.test_suite == 'e2e' || inputs.test_suite == 'auth')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       CI: true
       AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
       AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
-      TEST_SUITE: ${{ inputs.test_suite }}
     steps:
       - uses: actions/checkout@v4
 
@@ -92,7 +34,7 @@ jobs:
         shell: bash
         run: |
           if [ -z "$AMAZON_EMAIL" ] || [ -z "$AMAZON_PASSWORD" ]; then
-            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running authenticated tests."
+            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running the smoke test."
             exit 1
           fi
 
@@ -102,13 +44,55 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Run authenticated tests
-        run: npx playwright test --grep "@$TEST_SUITE"
+      - name: Run the single login smoke test
+        run: npx playwright test tests/smoke/login-smoke.spec.js --project=chromium --grep '@smoke' --retries=0
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-authenticated-report
+          name: playwright-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  full-suite:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: true
+      AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
+      AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify authentication secrets
+        shell: bash
+        run: |
+          if [ -z "$AMAZON_EMAIL" ] || [ -z "$AMAZON_PASSWORD" ]; then
+            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running the full suite."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run all Playwright tests
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-full-suite-report
           path: |
             playwright-report/
             test-results/

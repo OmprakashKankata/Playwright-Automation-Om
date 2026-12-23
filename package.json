@@ -10,7 +10,6 @@
     "test:web": "playwright test --project=chromium --grep @web",
     "test:e2e": "playwright test --project=chromium --grep @e2e",
     "test:regression": "playwright test --project=chromium --grep @regression",
-    "test:auth": "playwright test --grep @auth",
     "test:authenticated": "playwright test --project=chromium-authenticated",
     "test:headed": "playwright test --headed --project=chromium",
     "test:debug": "playwright test --debug --project=chromium",

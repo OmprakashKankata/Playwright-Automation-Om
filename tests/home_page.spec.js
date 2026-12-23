@@ -6,6 +6,8 @@ const { HomePage } = require('../pages/HomePage');
 test('Amazon: Home Page Automated tests @web @regression', async ({ page }) => {
   const homePage = new HomePage(page);
 
+  await homePage.navigate();
+
   await test.step('Search for Laptops with Asus and Price Filters', async () => {
     await homePage.clickAmazonLogo();
     await homePage.hoverOnFreshMenu();
