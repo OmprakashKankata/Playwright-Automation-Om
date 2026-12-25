@@ -1,20 +1,17 @@
-function checkPalindrome(nums) {
-const original = nums;
-let reversed = 0;
+function longestPalindrome(s) {
+    let longest = "";
 
-if(nums<0){
-    return false;
+    for (let i = 0; i < s.length; i++) {
+        for (let j = i; j < s.length; j++) {
+            const sub = s.substring(i, j + 1);
+            // Reverse the substring and compare
+            if (sub.length > longest.length && sub === sub.split('').reverse().join('')) {
+                longest = sub;
+            }
+        }
+    }
+
+    return longest;
 }
-while (nums > 0) {
-let digit = nums % 10;
-reversed = reversed *10 + digit;
-nums = Math.floor(nums / 10);
 
-}
-
-return original === reversed;
-
-}
-console.log(checkPalindrome(121)); // true
-
-
+console.log(longestPalindrome("babad")); // Output: "bab"

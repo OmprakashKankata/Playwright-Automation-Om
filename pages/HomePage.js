@@ -8,11 +8,12 @@ exports.HomePage = class HomePage {
     this.freshMenu = page.locator('//*[@id="nav-link-groceries"]/a/span');
     this.amazonLogo = page.locator("//a[contains(@id, 'nav-logo-sprites')]");
     this.searchAmazonInput = page.locator('//input[contains(@id, "twotabsearchtextbox")]');
-    this.asusCheckbox = page.locator('//*[self::span or self::a][contains(normalize-space(.), "ASUS")]').first();
+    this.allPrimeFilter = page.locator("//a[.//span[text()='All Prime']]").first();
 
-    this.searchResultCount = page.locator('//h2[contains(., "results")]');
+    this.searchResultCount = page.locator('(//h2[contains(., "results")])[1]');
     this.priceSlider = page.locator('//input[contains(@id,"p_36/range-slider_slider-item_upper-bound-slider")]');
     this.todaysDealsPage= page.locator("(//a[normalize-space()=\"Today's Deals\"])[1]");
+    this.alexaforshoppingLink = page.locator("//div[@id='nav-rufus-disco-avatar']");
   } 
 
   async navigate() {
@@ -65,20 +66,16 @@ exports.HomePage = class HomePage {
     
   }
 
-  async checkboxfilter() {
-    await this.clickAsusCheckbox();
-  }
-
-  async clickAsusCheckbox() {
-    const count = await this.asusCheckbox.count();
+  async clickAllPrimeFilter() {
+    const count = await this.allPrimeFilter.count();
     if (count === 0) {
-      console.warn('ASUS filter option not found; skipping filter.');
+      console.warn('All Prime filter option not found; skipping filter.');
       return false;
     }
 
-    await this.asusCheckbox.scrollIntoViewIfNeeded();
-    await this.asusCheckbox.click({ timeout: 5000 }).catch(async () => {
-      await this.asusCheckbox.click({ force: true, timeout: 5000 });
+    await this.allPrimeFilter.scrollIntoViewIfNeeded();
+    await this.allPrimeFilter.click({ timeout: 5000 }).catch(async () => {
+      await this.allPrimeFilter.click({ force: true, timeout: 5000 });
     });
 
     await this.page.waitForLoadState('domcontentloaded', { timeout: 15000 });
@@ -101,13 +98,13 @@ exports.HomePage = class HomePage {
     const countText = await this.searchResultCount.textContent().catch(() => '');
     console.info('Search result count: ' + countText);
 
-    const match = countText.match(/of\s+([\d,]+)\s+results/i);
-    if (!match) {
-      console.warn('Could not parse result count; returning 0.');
+    const numbers = countText.match(/[\d,]+/g);
+    if (!numbers) {
+      console.warn('No number found in search result count; returning 0.');
       return 0;
     }
 
-    const total = parseInt(match[1].replace(/,/g, ''), 10);
+    const total = parseInt(numbers[numbers.length - 1].replace(/,/g, ''), 10);
     console.info('Parsed result count (number): ' + total);
     return total;
   }
@@ -140,6 +137,13 @@ exports.HomePage = class HomePage {
       console.warn('Could not open Today\'s Deals page:', error.message);
     }
   }
+
+  async clickAlexaForShopping() {
+
+    const count = await this.alexaforshoppingLink.click();
+   const text = await expect(count).toHaveText(/Set a deal alert/i, { timeout: 5000 }).catch(() => {
+      console.log(text);
+      return false;
+    }); 
+  }
 }
-
-
