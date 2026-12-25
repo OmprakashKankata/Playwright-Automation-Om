@@ -3,8 +3,13 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "playwright test --project=chromium",
-    "test:smoke": "playwright test --project=chromium --grep @smoke",
+    "test": "playwright test --project=chromium --grep-invert @auth",
+    "test:all": "playwright test",
+    "test:smoke": "playwright test --project=chromium --grep @smoke --grep-invert @auth",
+    "test:api": "playwright test --project=chromium --grep @api",
+    "test:web": "playwright test --project=chromium --grep @web",
+    "test:e2e": "playwright test --project=chromium --grep @e2e",
+    "test:regression": "playwright test --project=chromium --grep @regression",
     "test:authenticated": "playwright test --project=chromium-authenticated",
     "test:headed": "playwright test --headed --project=chromium",
     "test:debug": "playwright test --debug --project=chromium",
@@ -21,17 +26,5 @@
   },
   "dependencies": {
     "playwright-stealth": "^0.0.1"
-  },
-
-  "scripts":{
-    "test:api": "playwright test --grep @api",
-    "test:web": "playwright test --grep @web",
-    "test:master": "playwright test --grep @master",
-    "test:sanity":"playwright test --grep @sanity",
-    "test:regression": "playwright test --grep @regression",
-    "test:e2e": "playwright test --grep @e2e",
-    "test:datadriven": "playwright test --grep @datadriven",
-    "test:master:header": "playwright test --grep @master --grep @header",
-    "test:master:debug": "playwright test --grep @master --grep @debug"
   }
 }

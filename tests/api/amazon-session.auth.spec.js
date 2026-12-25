@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { HomePage } = require('../../pages/HomePage');
 
-test('restores the authenticated Amazon session from saved state', async ({ page }) => {
+test('restores the authenticated Amazon session from saved state @auth', async ({ page }) => {
   const homePage = new HomePage(page);
   await homePage.navigate();
 

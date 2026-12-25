@@ -5,11 +5,13 @@ const { HomePage } = require('../../pages/HomePage');
 const { LoginPage } = require('../../pages/LoginPage');
 
 test.describe('smoke', () => {
-  test('@smoke verifies Amazon login', async ({ page }) => {
+  test('@smoke @auth verifies Amazon login', async ({ page }) => {
     const email = process.env.AMAZON_EMAIL;
     const password = process.env.AMAZON_PASSWORD;
 
-    test.skip(!email || !password, 'Set AMAZON_EMAIL and AMAZON_PASSWORD in GitHub Secrets or your local .env file');
+    if (!email || !password) {
+      throw new Error('AMAZON_EMAIL and AMAZON_PASSWORD environment variables are required for login smoke test.');
+    }
 
     const homePage = new HomePage(page);
     const loginPage = new LoginPage(page);
