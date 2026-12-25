@@ -6,8 +6,8 @@ on:
       - main
       - master
   schedule:
-    # Daily at 09:30 IST; GitHub Actions cron schedules use UTC.
-    - cron: '0 4 * * *'
+    # Daily at 01:00 IST; GitHub Actions cron schedules use UTC.
+    - cron: '30 19 * * *'
   workflow_dispatch:
 
 permissions:
