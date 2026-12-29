@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test } = require('@playwright/test');
 require('dotenv').config();
 
 
@@ -16,16 +16,7 @@ test.describe('smoke', () => {
     const loginOpenCart = new LoginOpenCart(page);
 
     await loginOpenCart.login(email, password);
-
-await expect(page).toHaveURL(
-  /route=account\/account/,
-  { timeout: 15000 }
-);
-
-    //verify header text after login
-    await expect(
-  page.locator("//img[@title='OpenCart - Features']")
-).toBeVisible({ timeout: 15000 });
+    await loginOpenCart.verifyLoginSuccess();
       
     });
   });
