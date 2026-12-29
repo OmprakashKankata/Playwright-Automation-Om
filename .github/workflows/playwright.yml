@@ -20,8 +20,8 @@ jobs:
     timeout-minutes: 20
     env:
       CI: true
-      AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
-      AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
+      OPEN_CART_EMAIL: ${{ secrets.OPEN_CART_EMAIL }}
+      OPEN_CART_PASSWORD: ${{ secrets.OPEN_CART_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,8 +33,8 @@ jobs:
       - name: Verify authentication secrets
         shell: bash
         run: |
-          if [ -z "$AMAZON_EMAIL" ] || [ -z "$AMAZON_PASSWORD" ]; then
-            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running the smoke test."
+          if [ -z "$OPEN_CART_EMAIL" ] || [ -z "$OPEN_CART_PASSWORD" ]; then
+            echo "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD in repository Actions secrets before running the smoke test."
             exit 1
           fi
 
@@ -51,9 +51,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: playwright-smoke-report
-          path: |
-            playwright-report/
-            test-results/
+          path: playwright-report/
           retention-days: 14
 
   full-suite:
@@ -62,8 +60,8 @@ jobs:
     timeout-minutes: 60
     env:
       CI: true
-      AMAZON_EMAIL: ${{ secrets.AMAZON_EMAIL }}
-      AMAZON_PASSWORD: ${{ secrets.AMAZON_PASSWORD }}
+      OPEN_CART_EMAIL: ${{ secrets.OPEN_CART_EMAIL }}
+      OPEN_CART_PASSWORD: ${{ secrets.OPEN_CART_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -75,8 +73,8 @@ jobs:
       - name: Verify authentication secrets
         shell: bash
         run: |
-          if [ -z "$AMAZON_EMAIL" ] || [ -z "$AMAZON_PASSWORD" ]; then
-            echo "::error::Set AMAZON_EMAIL and AMAZON_PASSWORD in repository Actions secrets before running the full suite."
+          if [ -z "$OPEN_CART_EMAIL" ] || [ -z "$OPEN_CART_PASSWORD" ]; then
+            echo "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD in repository Actions secrets before running the full suite."
             exit 1
           fi
 
@@ -87,13 +85,11 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run all Playwright tests
-        run: npx playwright test
+        run: npx playwright test --project=chromium-opencart --project=chromium
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
           name: playwright-full-suite-report
-          path: |
-            playwright-report/
-            test-results/
+          path: playwright-report/
           retention-days: 14
