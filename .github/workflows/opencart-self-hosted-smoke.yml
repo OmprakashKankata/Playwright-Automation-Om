@@ -1,0 +1,51 @@
+name: OpenCart self-hosted login smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  login-smoke:
+    runs-on: [self-hosted, Windows, X64, opencart]
+    timeout-minutes: 15
+
+    env:
+      CI: true
+      OPEN_CART_EMAIL: ${{ secrets.OPEN_CART_EMAIL }}
+      OPEN_CART_PASSWORD: ${{ secrets.OPEN_CART_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify OpenCart secrets
+        shell: bash
+        run: |
+          if [ -z "$OPEN_CART_EMAIL" ] || [ -z "$OPEN_CART_PASSWORD" ]; then
+            echo "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD repository secrets."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Run OpenCart login smoke
+        run: npx playwright test tests/smoke/login-smoke.spec.js --project=chromium --grep '@smoke' --retries=0
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: opencart-self-hosted-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
