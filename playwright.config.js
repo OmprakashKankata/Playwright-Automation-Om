@@ -1,8 +1,12 @@
 // @ts-check
 const { defineConfig } = require('@playwright/test');
 const path = require('node:path');
+require('dotenv').config();
 
-const authFile = path.join(__dirname, 'playwright', '.auth', 'amazon-user.json');
+const authFile = path.resolve(
+  __dirname,
+  'playwright/.auth/opencart-user.json'
+);
 
 module.exports = defineConfig({
   testDir: './tests',
@@ -16,33 +20,40 @@ module.exports = defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [['html', { open: 'on-failure' }], ['list']],
   use: {
-    extraHTTPHeaders: {
-      Accept: 'application/json',
-    },
+    baseURL: process.env.BASE_URL || 'https://www.opencart.com/',
+    
+    screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
   projects: [
     {
-      name: 'auth-setup',
-      testMatch: '**/auth.setup.js',
+      name: 'opencart-auth',
+      testMatch: /opencart\.auth\.setup\.js$/,
       use: {
         browserName: 'chromium',
       },
     },
+
     {
-      name: 'chromium',
-      testIgnore: ['**/auth.setup.js', '**/*.auth.spec.js'],
-      use: {
-        browserName: 'chromium',
-      },
-    },
-    {
-      name: 'chromium-authenticated',
-      dependencies: ['auth-setup'],
-      testMatch: '**/*.auth.spec.js',
+      name: 'chromium-opencart',
+      dependencies: ['opencart-auth'],
+      grep: /@opencart/,
       use: {
         browserName: 'chromium',
         storageState: authFile,
+      },
+    },
+    
+    {
+      name: 'chromium',
+      testIgnore: [
+        '**/opencart.auth.setup.js',
+        '**/*.auth.spec.js',
+      ],
+      grepInvert: /@opencart/,
+      use: {
+        browserName: 'chromium',
       },
     },
   ],
