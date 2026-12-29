@@ -37,7 +37,7 @@ jobs:
           cache: npm
 
       - name: Verify OpenCart secrets
-        shell: pwsh
+        shell: powershell
         run: |
           if ([string]::IsNullOrWhiteSpace($env:OPEN_CART_EMAIL) -or
               [string]::IsNullOrWhiteSpace($env:OPEN_CART_PASSWORD)) {
