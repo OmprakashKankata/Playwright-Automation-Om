@@ -2,12 +2,24 @@ name: OpenCart self-hosted login smoke
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
   login-smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          github.event.pull_request.head.ref == 'feature/2026-12-20-storage-state' ||
+          github.event.pull_request.head.ref == 'feature/search-tests'
+        )
+      )
     runs-on: [self-hosted, Windows, X64, opencart]
     timeout-minutes: 15
 
@@ -25,12 +37,13 @@ jobs:
           cache: npm
 
       - name: Verify OpenCart secrets
-        shell: bash
+        shell: pwsh
         run: |
-          if [ -z "$OPEN_CART_EMAIL" ] || [ -z "$OPEN_CART_PASSWORD" ]; then
-            echo "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD repository secrets."
+          if ([string]::IsNullOrWhiteSpace($env:OPEN_CART_EMAIL) -or
+              [string]::IsNullOrWhiteSpace($env:OPEN_CART_PASSWORD)) {
+            Write-Error 'Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD repository secrets.'
             exit 1
-          fi
+          }
 
       - name: Install dependencies
         run: npm ci
