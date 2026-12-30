@@ -56,7 +56,7 @@ jobs:
 
   full-suite:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Windows, X64, opencart]
     timeout-minutes: 60
     env:
       CI: true
@@ -71,18 +71,19 @@ jobs:
           cache: npm
 
       - name: Verify authentication secrets
-        shell: bash
+        shell: powershell
         run: |
-          if [ -z "$OPEN_CART_EMAIL" ] || [ -z "$OPEN_CART_PASSWORD" ]; then
-            echo "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD in repository Actions secrets before running the full suite."
+          if ([string]::IsNullOrWhiteSpace($env:OPEN_CART_EMAIL) -or
+              [string]::IsNullOrWhiteSpace($env:OPEN_CART_PASSWORD)) {
+            Write-Host "::error::Set OPEN_CART_EMAIL and OPEN_CART_PASSWORD in repository Actions secrets."
             exit 1
-          fi
+          }
 
       - name: Install dependencies
         run: npm ci
 
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run all Playwright tests
         run: npx playwright test --project=chromium-opencart --project=chromium
@@ -91,5 +92,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: playwright-full-suite-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 14
